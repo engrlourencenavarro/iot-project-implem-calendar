@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOT Project Implem Calendar</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .calendar-cell {
+      min-height: 120px;
+    }
+    @media (max-width: 768px) {
+      .calendar-cell {
+        min-height: 84px;
+      }
+    }
+    /* Explicit orange current-date cell highlight */
+    .today-cell {
+      background-color: #fff7ed !important;
+      box-shadow: inset 0 0 0 2px #f97316;
+    }
+    /* Color swatch ring when selected */
+    .swatch-selected {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a;
+      transform: scale(1.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       TOP NAVIGATION HEADER
+  ========================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">IOT Project Implem Calendar</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Project &amp; Personnel Deployment Tracker</p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Edit Mode / View Only Toggle -->
+        <button id="modeToggleBtn" type="button" onclick="toggleMode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer">
+          <!-- Populated by JS -->
+        </button>
+
+        <!-- Team / Personnel Directory Button -->
+        <button type="button" onclick="openRosterModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Team / Personnel</span>
+          <span id="rosterCountBadge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-orange-100 text-orange-700 font-bold">0</span>
+        </button>
+
+        <!-- Export / Import JSON -->
+        <div class="flex items-center gap-1 border-l border-slate-200 pl-2">
+          <button type="button" onclick="exportData()" title="Export JSON" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden md:inline">Export JSON</span>
+          </button>
+          <label title="Import JSON" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="hidden md:inline">Import JSON</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
+          </label>
+        </div>
+
+        <!-- Add Project CTA -->
+        <button id="newProjectTopBtn" type="button" onclick="openProjectModal(null, getTodayISO())" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Project</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTENT
+  ========================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+
+    <!-- Toolbar: Month Navigation, View Toggle, Filters -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Month Navigation -->
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="changeMonth(-1)" aria-label="Prev Month" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span class="hidden sm:inline">Prev</span>
+          </button>
+          <h2 id="currentMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 min-w-[160px] text-center"></h2>
+          <button type="button" onclick="changeMonth(1)" aria-label="Next Month" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+            <span class="hidden sm:inline">Next</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+          <button type="button" onclick="goToToday()" class="ml-1 px-3 py-1.5 rounded-lg border border-orange-300 bg-orange-50 hover:bg-orange-100 text-xs font-semibold text-orange-700 transition-colors cursor-pointer">
+            Today
+          </button>
+        </div>
+
+        <!-- View Toggle -->
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+          <button id="viewCalendarBtn" type="button" onclick="setView('calendar')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Calendar
+          </button>
+          <button id="viewListBtn" type="button" onclick="setView('list')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            Schedule List
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-2.5 border-t border-slate-100">
+        <div class="relative sm:col-span-1 lg:col-span-2">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search by project name or location..." oninput="render()" class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-slate-50/50" />
+        </div>
+        <div>
+          <select id="statusFilter" onchange="render()" class="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white">
+            <option value="">All Statuses</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="On Hold">On Hold</option>
+          </select>
+        </div>
+        <div>
+          <select id="personnelFilter" onchange="render()" class="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white">
+            <option value="">All Personnel</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Read-Only Banner -->
+    <div id="readOnlyBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span><strong>View Only Mode:</strong> Editing controls are hidden so team members can safely inspect assignments.</span>
+      </div>
+      <button type="button" onclick="toggleMode()" class="underline font-semibold hover:text-amber-900 cursor-pointer">Switch to Edit Mode</button>
+    </div>
+
+    <!-- Calendar Grid Container -->
+    <div id="calendarViewContainer" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Sun</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Mon</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tue</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Wed</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Thu</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fri</div>
+        <div class="py-2.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Sat</div>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Schedule List Container -->
+    <div id="listViewContainer" class="hidden space-y-3">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Legend Footer -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-semibold text-slate-700">Legend:</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-orange-50 border-2 border-orange-500"></span>Current Date (Today)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Scheduled</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>In Progress</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Completed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>On Hold</span>
+      </div>
+      <div class="text-[11px] text-slate-400">Auto-saved locally in your browser.</div>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: ADD / EDIT / VIEW PROJECT
+  ========================================================== -->
+  <div id="projectModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="projectModalTitle" class="text-base font-bold text-slate-900">Add Project</h3>
+        </div>
+        <button type="button" onclick="closeModal('projectModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form -->
+      <form id="projectForm" onsubmit="saveProject(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="prjId" />
+
+        <div>
+          <label for="prjName" class="block text-xs font-semibold text-slate-700 mb-1">Project Name *</label>
+          <input id="prjName" type="text" required placeholder="Enter project name" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-600" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prjLocation" class="block text-xs font-semibold text-slate-700 mb-1">Location</label>
+            <input id="prjLocation" type="text" placeholder="Enter location" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-600" />
+          </div>
+          <div>
+            <label for="prjStatus" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="prjStatus" onchange="onStatusChangeDefaultColor()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white disabled:bg-slate-50 disabled:text-slate-600">
+              <option value="Scheduled">Scheduled</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="On Hold">On Hold</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prjStart" class="block text-xs font-semibold text-slate-700 mb-1">Start Date *</label>
+            <input id="prjStart" type="date" required onchange="renderProjectPersonnelList()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-600" />
+          </div>
+          <div>
+            <label for="prjEnd" class="block text-xs font-semibold text-slate-700 mb-1">End Date *</label>
+            <input id="prjEnd" type="date" required onchange="renderProjectPersonnelList()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-600" />
+          </div>
+        </div>
+
+        <!-- Project Color Picker -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Project Color</label>
+            <span id="selectedColorLabel" class="text-[11px] font-mono text-slate-500 uppercase">#3b82f6</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div id="colorSwatchesContainer" class="flex flex-wrap items-center gap-2">
+              <!-- Preset swatches populated by JS -->
+            </div>
+            <div class="h-6 w-px bg-slate-200 mx-1"></div>
+            <label id="customColorLabel" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 cursor-pointer hover:bg-slate-50">
+              <input id="prjCustomColor" type="color" value="#3b82f6" oninput="selectProjectColor(this.value, true)" class="w-5 h-5 rounded border-0 p-0 cursor-pointer bg-transparent" />
+              <span>Custom</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Assign Personnel Section -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Assign Personnel</label>
+            <button id="quickOpenRosterBtn" type="button" onclick="openRosterFromProjectModal()" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">
+              Manage Team / Personnel
+            </button>
+          </div>
+          <div id="projectPersonnelList" class="space-y-1.5 max-h-52 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label for="prjNotes" class="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+          <textarea id="prjNotes" rows="3" placeholder="Enter notes" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none disabled:bg-slate-50 disabled:text-slate-600"></textarea>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button id="deleteProjectBtn" type="button" onclick="confirmDeleteProject()" class="hidden px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+            Delete Project
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('projectModal')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+            <button id="saveProjectBtn" type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer">Save Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: TEAM / PERSONNEL DIRECTORY
+  ========================================================== -->
+  <div id="rosterModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Team / Personnel</h3>
+          <p class="text-xs text-slate-500">Add, edit, or delete team members available for project assignment.</p>
+        </div>
+        <button type="button" onclick="closeRosterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Add / Edit Person Form (Edit Mode only) -->
+        <form id="personForm" onsubmit="savePerson(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 id="personFormTitle" class="text-xs font-bold text-slate-800 uppercase tracking-wider">Add Personnel</h4>
+            <button id="cancelPersonEditBtn" type="button" onclick="resetPersonForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+              Cancel edit
+            </button>
+          </div>
+          <input type="hidden" id="personId" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="personName" class="block text-[11px] font-semibold text-slate-600 mb-1">Name *</label>
+              <input id="personName" type="text" required placeholder="Enter name" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="personPosition" class="block text-[11px] font-semibold text-slate-600 mb-1">Position *</label>
+              <input id="personPosition" type="text" required placeholder="Enter position" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="personContact" class="block text-[11px] font-semibold text-slate-600 mb-1">Contact</label>
+              <input id="personContact" type="text" placeholder="Enter contact info" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button id="savePersonBtn" type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+              + Add Person
+            </button>
+          </div>
+        </form>
+
+        <!-- Saved Personnel List -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Saved Personnel (<span id="rosterModalCount">0</span>)</h4>
+          <div id="rosterListContainer" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeRosterModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+  ========================================================== -->
+  <script>
+    'use strict';
+
+    // Storage Keys
+    const STORAGE_KEY_PERSONNEL = 'iot_project_implem_personnel_v1';
+    const STORAGE_KEY_PROJECTS = 'iot_project_implem_projects_v1';
+
+    // Preset Project Color Swatches
+    const PRESET_COLORS = [
+      { name: 'Blue', hex: '#3b82f6' },
+      { name: 'Emerald', hex: '#10b981' },
+      { name: 'Violet', hex: '#8b5cf6' },
+      { name: 'Rose', hex: '#f43f5e' },
+      { name: 'Orange', hex: '#f97316' },
+      { name: 'Teal', hex: '#14b8a6' },
+      { name: 'Indigo', hex: '#6366f1' },
+      { name: 'Amber', hex: '#f59e0b' },
+      { name: 'Slate', hex: '#64748b' },
+      { name: 'Cyan', hex: '#06b6d4' },
+    ];
+
+    // Fallback Status Colors (when a project has no explicit custom color)
+    const STATUS_DEFAULT_COLORS = {
+      'Scheduled': '#3b82f6',
+      'In Progress': '#10b981',
+      'Completed': '#64748b',
+      'On Hold': '#f59e0b',
+    };
+
+    const STATUS_BADGE_CLASSES = {
+      'Scheduled': 'bg-blue-100 text-blue-800 border border-blue-200',
+      'In Progress': 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+      'Completed': 'bg-slate-200 text-slate-800 border border-slate-300',
+      'On Hold': 'bg-amber-100 text-amber-800 border border-amber-200',
+    };
+
+    // Application State (clean empty start)
+    let personnel = [];
+    let projects = [];
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth(); // 0-11
+    let currentView = 'calendar'; // 'calendar' | 'list'
+    let isEditMode = true;
+    let selectedAssignedIds = [];
+    let selectedProjectColor = '#3b82f6';
+    let hasManualColorPick = false;
+    let reopenProjectAfterRoster = false;
+    let toastTimer = null;
+
+    // ---------------------------------------------------------
+    // Utility Helpers
+    // ---------------------------------------------------------
+    function uid(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return formatDateISO(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function formatDateISO(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, '0');
+      const d = String(day).padStart(2, '0');
+      return `${year}-${m}-${d}`;
+    }
+
+    function formatHumanDate(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#3b82f6').replace('#', '');
+      const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean;
+      const r = parseInt(full.substring(0, 2), 16) || 59;
+      const g = parseInt(full.substring(2, 4), 16) || 130;
+      const b = parseInt(full.substring(4, 6), 16) || 246;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function getProjectColor(project) {
+      if (project && project.color && /^#[0-9a-fA-F]{6}$/.test(project.color)) {
+        return project.color;
+      }
+      return STATUS_DEFAULT_COLORS[project?.status] || '#3b82f6';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2600);
+    }
+
+    // ---------------------------------------------------------
+    // Persistence (localStorage)
+    // ---------------------------------------------------------
+    function loadData() {
+      try {
+        const rawP = localStorage.getItem(STORAGE_KEY_PERSONNEL);
+        const rawPrj = localStorage.getItem(STORAGE_KEY_PROJECTS);
+        personnel = rawP ? JSON.parse(rawP) : [];
+        projects = rawPrj ? JSON.parse(rawPrj) : [];
+        if (!Array.isArray(personnel)) personnel = [];
+        if (!Array.isArray(projects)) projects = [];
+      } catch (err) {
+        personnel = [];
+        projects = [];
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PERSONNEL, JSON.stringify(personnel));
+        localStorage.setItem(STORAGE_KEY_PROJECTS, JSON.stringify(projects));
+      } catch (err) {
+        console.error('Failed to save data to localStorage:', err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Color Picker UI
+    // ---------------------------------------------------------
+    function renderColorSwatches() {
+      const container = document.getElementById('colorSwatchesContainer');
+      const disabledAttr = !isEditMode ? 'disabled' : '';
+      container.innerHTML = PRESET_COLORS.map(c => {
+        const isSelected = selectedProjectColor.toLowerCase() === c.hex.toLowerCase();
+        return `
+          <button type="button" ${disabledAttr} title="${escapeHtml(c.name)}" onclick="selectProjectColor('${c.hex}', true)"
+            class="w-6 h-6 rounded-full transition-all cursor-pointer disabled:cursor-not-allowed ${isSelected ? 'swatch-selected' : 'hover:scale-105'}"
+            style="background-color: ${c.hex};"></button>
+        `;
+      }).join('');
+      document.getElementById('prjCustomColor').value = selectedProjectColor;
+      document.getElementById('prjCustomColor').disabled = !isEditMode;
+      document.getElementById('selectedColorLabel').textContent = selectedProjectColor;
+    }
+
+    function selectProjectColor(hex, isManual) {
+      if (!isEditMode) return;
+      selectedProjectColor = hex;
+      if (isManual) hasManualColorPick = true;
+      renderColorSwatches();
+    }
+
+    function onStatusChangeDefaultColor() {
+      if (!hasManualColorPick) {
+        const st = document.getElementById('prjStatus').value;
+        selectedProjectColor = STATUS_DEFAULT_COLORS[st] || '#3b82f6';
+        renderColorSwatches();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Overlap / Conflict Detection
+    // ---------------------------------------------------------
+    function getConflictingProject(personId, startDate, endDate, excludeProjectId) {
+      if (!startDate || !endDate) return null;
+      return projects.find(p => {
+        if (p.id === excludeProjectId) return false;
+        if (!Array.isArray(p.assignedIds) || !p.assignedIds.includes(personId)) return false;
+        return startDate <= p.endDate && endDate >= p.startDate;
+      }) || null;
+    }
+
+    // ---------------------------------------------------------
+    // Filtering
+    // ---------------------------------------------------------
+    function getFilteredProjects() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const statusVal = document.getElementById('statusFilter').value;
+      const personVal = document.getElementById('personnelFilter').value;
+
+      return projects.filter(p => {
+        if (statusVal && p.status !== statusVal) return false;
+        if (personVal && (!Array.isArray(p.assignedIds) || !p.assignedIds.includes(personVal))) return false;
+        if (query) {
+          const inName = (p.name || '').toLowerCase().includes(query);
+          const inLoc = (p.location || '').toLowerCase().includes(query);
+          if (!inName && !inLoc) return false;
+        }
+        return true;
+      });
+    }
+
+    // ---------------------------------------------------------
+    // Navigation & Mode Toggles
+    // ---------------------------------------------------------
+    function toggleMode() {
+      isEditMode = !isEditMode;
+      render();
+      showToast(isEditMode ? 'Edit Mode active' : 'View Only Mode active');
+    }
+
+    function setView(view) {
+      currentView = view;
+      render();
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      } else if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      render();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+      render();
+    }
+
+    // ---------------------------------------------------------
+    // Main Render
+    // ---------------------------------------------------------
+    function render() {
+      const modeBtn = document.getElementById('modeToggleBtn');
+      const newBtn = document.getElementById('newProjectTopBtn');
+      const roBanner = document.getElementById('readOnlyBanner');
+
+      if (isEditMode) {
+        modeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer';
+        modeBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg><span>Edit Mode</span>`;
+        newBtn.classList.remove('hidden');
+        roBanner.classList.add('hidden');
+      } else {
+        modeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer';
+        modeBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg><span>View Only</span>`;
+        newBtn.classList.add('hidden');
+        roBanner.classList.remove('hidden');
+      }
+
+      const calBtn = document.getElementById('viewCalendarBtn');
+      const listBtn = document.getElementById('viewListBtn');
+      const calContainer = document.getElementById('calendarViewContainer');
+      const listContainer = document.getElementById('listViewContainer');
+
+      if (currentView === 'calendar') {
+        calBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-all cursor-pointer';
+        listBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+        calContainer.classList.remove('hidden');
+        listContainer.classList.add('hidden');
+      } else {
+        listBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-all cursor-pointer';
+        calBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+        listContainer.classList.remove('hidden');
+        calContainer.classList.add('hidden');
+      }
+
+      const headingDt = new Date(currentYear, currentMonth, 1);
+      document.getElementById('currentMonthLabel').textContent = headingDt.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric',
+      });
+
+      document.getElementById('rosterCountBadge').textContent = personnel.length;
+      const pFilter = document.getElementById('personnelFilter');
+      const prevPersonVal = pFilter.value;
+      pFilter.innerHTML = `<option value="">All Personnel</option>` +
+        personnel.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.position)})</option>`).join('');
+      if (personnel.some(p => p.id === prevPersonVal)) {
+        pFilter.value = prevPersonVal;
+      }
+
+      const filtered = getFilteredProjects();
+      if (currentView === 'calendar') {
+        renderCalendarGrid(filtered);
+      } else {
+        renderListView(filtered);
+      }
+    }
+
+    function renderCalendarGrid(filteredProjects) {
+      const grid = document.getElementById('calendarGrid');
+      const todayISO = getTodayISO();
+
+      const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+      const totalCells = Math.ceil((firstDayIndex + daysInMonth) / 7) * 7;
+
+      let html = '';
+
+      for (let i = 0; i < totalCells; i++) {
+        let dayNum;
+        let cellMonth = currentMonth;
+        let cellYear = currentYear;
+        let isOutside = false;
+
+        if (i < firstDayIndex) {
+          dayNum = daysInPrevMonth - firstDayIndex + i + 1;
+          cellMonth--;
+          if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+          isOutside = true;
+        } else if (i >= firstDayIndex + daysInMonth) {
+          dayNum = i - firstDayIndex - daysInMonth + 1;
+          cellMonth++;
+          if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+          isOutside = true;
+        } else {
+          dayNum = i - firstDayIndex + 1;
+        }
+
+        const dateISO = formatDateISO(cellYear, cellMonth, dayNum);
+        const isToday = dateISO === todayISO;
+
+        const dayProjects = filteredProjects
+          .filter(p => dateISO >= p.startDate && dateISO <= p.endDate)
+          .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+        const plusBtn = isEditMode
+          ? `<button type="button" onclick="openProjectModal(null, '${dateISO}')" title="Add project on ${dateISO}" class="w-5 h-5 sm:w-6 sm:h-6 rounded-md flex items-center justify-center ${isToday ? 'text-orange-600 hover:bg-orange-100' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50'} transition-colors cursor-pointer">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+               </svg>
+             </button>`
+          : '';
+
+        const projectCardsHtml = dayProjects.map(p => {
+          const color = getProjectColor(p);
+          const cardBg = hexToRgba(color, 0.12);
+          const cardBorder = hexToRgba(color, 0.45);
+          const assignedMembers = (p.assignedIds || [])
+            .map(id => personnel.find(person => person.id === id))
+            .filter(Boolean);
+
+          const badgesHtml = assignedMembers.length > 0
+            ? `<div class="mt-1 flex flex-wrap gap-1">
+                 ${assignedMembers.map(person => `
+                   <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/95 text-slate-800 border border-slate-200/80 text-[9px] sm:text-[10px] font-medium leading-tight max-w-full">
+                     <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${color};"></span>
+                     <span class="truncate">${escapeHtml(person.name)}</span>
+                   </span>
+                 `).join('')}
+               </div>`
+            : `<div class="mt-0.5 text-[9px] italic text-slate-600/80">Unassigned</div>`;
+
+          return `
+            <button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="w-full text-left px-1.5 py-1.5 rounded-md border hover:brightness-95 transition-all cursor-pointer"
+              style="background-color:${cardBg}; border-color:${cardBorder}; border-left-width: 3px; border-left-color:${color};">
+              <div class="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold leading-tight text-slate-900 truncate">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${color};"></span>
+                <span class="truncate">${escapeHtml(p.name)}</span>
+              </div>
+              ${badgesHtml}
+            </button>
+          `;
+        }).join('');
+
+        html += `
+          <div class="calendar-cell p-1.5 sm:p-2 flex flex-col gap-1 transition-colors ${isToday ? 'today-cell' : (isOutside ? 'bg-slate-50/70' : 'bg-white')}">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] sm:text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? 'bg-orange-500 text-white shadow-xs' : (isOutside ? 'text-slate-400' : 'text-slate-700')}">
+                ${dayNum}
+              </span>
+              ${plusBtn}
+            </div>
+            <div class="flex flex-col gap-1 overflow-hidden">
+              ${projectCardsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function renderListView(filteredProjects) {
+      const container = document.getElementById('listViewContainer');
+      const sorted = [...filteredProjects].sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-10 text-center">
+            <p class="text-sm font-semibold text-slate-700">No projects scheduled.</p>
+            <p class="text-xs text-slate-400 mt-1">${isEditMode ? 'Click "+ Add Project" or use the "+" button on any date in Calendar view.' : 'Try clearing your filters or switching to another month.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted.map(p => {
+        const color = getProjectColor(p);
+        const badgeCls = STATUS_BADGE_CLASSES[p.status] || STATUS_BADGE_CLASSES['Scheduled'];
+        const assignedMembers = (p.assignedIds || [])
+          .map(id => personnel.find(person => person.id === id))
+          .filter(Boolean);
+
+        const teamHtml = assignedMembers.length > 0
+          ? assignedMembers.map(person => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-800 border border-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full" style="background-color:${color};"></span>
+                ${escapeHtml(person.name)}
+                <span class="text-slate-500">(${escapeHtml(person.position)})</span>
+              </span>
+            `).join('')
+          : `<span class="text-xs italic text-slate-400">No personnel assigned</span>`;
+
+        return `
+          <div onclick="openProjectModal('${escapeHtml(p.id)}')" class="bg-white rounded-xl border border-slate-200 hover:border-slate-300 p-4 shadow-xs transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style="border-left: 4px solid ${color};">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color:${color};"></span>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(p.name)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${escapeHtml(p.status)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                ${p.location ? `
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    ${escapeHtml(p.location)}
+                  </span>` : ''}
+                <span class="inline-flex items-center gap-1 font-medium text-slate-700">
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  ${formatHumanDate(p.startDate)}${p.endDate !== p.startDate ? ` — ${formatHumanDate(p.endDate)}` : ''}
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1">${teamHtml}</div>
+            </div>
+            <div class="text-xs font-semibold shrink-0" style="color:${color};">${isEditMode ? 'Edit / Assign →' : 'View Details →'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------
+    // Modals: General
+    // ---------------------------------------------------------
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // Modal: Add / Edit / View Project
+    // ---------------------------------------------------------
+    function openProjectModal(projectId = null, defaultDateISO = null) {
+      const isExisting = Boolean(projectId);
+      const readOnly = !isEditMode;
+
+      document.getElementById('prjName').disabled = readOnly;
+      document.getElementById('prjLocation').disabled = readOnly;
+      document.getElementById('prjStatus').disabled = readOnly;
+      document.getElementById('prjStart').disabled = readOnly;
+      document.getElementById('prjEnd').disabled = readOnly;
+      document.getElementById('prjNotes').disabled = readOnly;
+      document.getElementById('saveProjectBtn').classList.toggle('hidden', readOnly);
+      document.getElementById('quickOpenRosterBtn').classList.toggle('hidden', readOnly);
+
+      if (isExisting) {
+        const p = projects.find(x => x.id === projectId);
+        if (!p) return;
+        document.getElementById('projectModalTitle').textContent = readOnly ? 'Project Details' : 'Edit Project';
+        document.getElementById('prjId').value = p.id;
+        document.getElementById('prjName').value = p.name || '';
+        document.getElementById('prjLocation').value = p.location || '';
+        document.getElementById('prjStatus').value = p.status || 'Scheduled';
+        document.getElementById('prjStart').value = p.startDate || getTodayISO();
+        document.getElementById('prjEnd').value = p.endDate || p.startDate || getTodayISO();
+        document.getElementById('prjNotes').value = p.notes || '';
+        selectedProjectColor = getProjectColor(p);
+        hasManualColorPick = Boolean(p.color);
+        selectedAssignedIds = Array.isArray(p.assignedIds) ? [...p.assignedIds] : [];
+        document.getElementById('deleteProjectBtn').classList.toggle('hidden', readOnly);
+      } else {
+        if (readOnly) return;
+        const dt = defaultDateISO || getTodayISO();
+        document.getElementById('projectModalTitle').textContent = 'Add Project';
+        document.getElementById('prjId').value = '';
+        document.getElementById('prjName').value = '';
+        document.getElementById('prjLocation').value = '';
+        document.getElementById('prjStatus').value = 'Scheduled';
+        document.getElementById('prjStart').value = dt;
+        document.getElementById('prjEnd').value = dt;
+        document.getElementById('prjNotes').value = '';
+        selectedProjectColor = STATUS_DEFAULT_COLORS['Scheduled'];
+        hasManualColorPick = false;
+        selectedAssignedIds = [];
+        document.getElementById('deleteProjectBtn').classList.add('hidden');
+      }
+
+      renderColorSwatches();
+      renderProjectPersonnelList();
+      document.getElementById('projectModal').classList.remove('hidden');
+    }
+
+    function openRosterFromProjectModal() {
+      reopenProjectAfterRoster = true;
+      openRosterModal();
+    }
+
+    function renderProjectPersonnelList() {
+      const container = document.getElementById('projectPersonnelList');
+      const excludeId = document.getElementById('prjId').value || null;
+      const startDate = document.getElementById('prjStart').value;
+      const endDate = document.getElementById('prjEnd').value || startDate;
+
+      if (personnel.length === 0) {
+        container.innerHTML = `
+          <div class="py-4 px-2 text-center space-y-2">
+            <p class="text-xs text-slate-500">No personnel in the directory yet.</p>
+            ${isEditMode ? `
+              <button type="button" onclick="openRosterFromProjectModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+                + Open Team / Personnel
+              </button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      if (!isEditMode) {
+        const assigned = personnel.filter(person => selectedAssignedIds.includes(person.id));
+        if (assigned.length === 0) {
+          container.innerHTML = `<p class="text-xs italic text-slate-400 py-2 px-1">No personnel assigned.</p>`;
+          return;
+        }
+        container.innerHTML = assigned.map(person => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white border border-slate-200">
+            <div>
+              <div class="text-xs font-semibold text-slate-900">${escapeHtml(person.name)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(person.position)}${person.contact ? ` · ${escapeHtml(person.contact)}` : ''}</div>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      container.innerHTML = personnel.map(person => {
+        const isChecked = selectedAssignedIds.includes(person.id);
+        const conflict = getConflictingProject(person.id, startDate, endDate, excludeId);
+
+        return `
+          <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border transition-colors cursor-pointer ${isChecked ? 'bg-blue-50 border-blue-200' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAssignedPerson('${escapeHtml(person.id)}')" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer" />
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(person.name)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(person.position)}</div>
+              </div>
+            </div>
+            ${conflict ? `
+              <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold">
+                Conflict: booked on ${escapeHtml(conflict.name)}
+              </span>` : ''}
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleAssignedPerson(personId) {
+      if (selectedAssignedIds.includes(personId)) {
+        selectedAssignedIds = selectedAssignedIds.filter(id => id !== personId);
+      } else {
+        selectedAssignedIds.push(personId);
+      }
+      renderProjectPersonnelList();
+    }
+
+    function saveProject(e) {
+      e.preventDefault();
+      if (!isEditMode) return;
+
+      const id = document.getElementById('prjId').value;
+      const name = document.getElementById('prjName').value.trim();
+      const location = document.getElementById('prjLocation').value.trim();
+      const status = document.getElementById('prjStatus').value;
+      const startDate = document.getElementById('prjStart').value;
+      let endDate = document.getElementById('prjEnd').value;
+      const notes = document.getElementById('prjNotes').value.trim();
+      const color = selectedProjectColor;
+
+      if (!name || !startDate) return;
+      if (!endDate || endDate < startDate) {
+        endDate = startDate;
+      }
+
+      if (id) {
+        const idx = projects.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          projects[idx] = {
+            ...projects[idx],
+            name,
+            location,
+            status,
+            startDate,
+            endDate,
+            color,
+            notes,
+            assignedIds: [...selectedAssignedIds],
+          };
+        }
+        showToast('Project updated');
+      } else {
+        projects.push({
+          id: uid('prj'),
+          name,
+          location,
+          status,
+          startDate,
+          endDate,
+          color,
+          notes,
+          assignedIds: [...selectedAssignedIds],
+        });
+        showToast('Project added');
+      }
+
+      saveData();
+      closeModal('projectModal');
+      render();
+    }
+
+    function confirmDeleteProject() {
+      if (!isEditMode) return;
+      const id = document.getElementById('prjId').value;
+      if (!id) return;
+      projects = projects.filter(p => p.id !== id);
+      saveData();
+      closeModal('projectModal');
+      render();
+      showToast('Project deleted');
+    }
+
+    // ---------------------------------------------------------
+    // Modal: Team / Personnel Directory
+    // ---------------------------------------------------------
+    function openRosterModal() {
+      resetPersonForm();
+      document.getElementById('personForm').classList.toggle('hidden', !isEditMode);
+      renderRosterList();
+      document.getElementById('rosterModal').classList.remove('hidden');
+    }
+
+    function closeRosterModal() {
+      closeModal('rosterModal');
+      if (reopenProjectAfterRoster) {
+        reopenProjectAfterRoster = false;
+        renderProjectPersonnelList();
+      }
+    }
+
+    function resetPersonForm() {
+      document.getElementById('personId').value = '';
+      document.getElementById('personName').value = '';
+      document.getElementById('personPosition').value = '';
+      document.getElementById('personContact').value = '';
+      document.getElementById('personFormTitle').textContent = 'Add Personnel';
+      document.getElementById('savePersonBtn').textContent = '+ Add Person';
+      document.getElementById('cancelPersonEditBtn').classList.add('hidden');
+    }
+
+    function editPerson(id) {
+      if (!isEditMode) return;
+      const person = personnel.find(p => p.id === id);
+      if (!person) return;
+      document.getElementById('personId').value = person.id;
+      document.getElementById('personName').value = person.name;
+      document.getElementById('personPosition').value = person.position;
+      document.getElementById('personContact').value = person.contact || '';
+      document.getElementById('personFormTitle').textContent = 'Edit Personnel';
+      document.getElementById('savePersonBtn').textContent = 'Save Changes';
+      document.getElementById('cancelPersonEditBtn').classList.remove('hidden');
+      document.getElementById('personName').focus();
+    }
+
+    function savePerson(e) {
+      e.preventDefault();
+      if (!isEditMode) return;
+
+      const id = document.getElementById('personId').value;
+      const name = document.getElementById('personName').value.trim();
+      const position = document.getElementById('personPosition').value.trim();
+      const contact = document.getElementById('personContact').value.trim();
+
+      if (!name || !position) return;
+
+      if (id) {
+        const idx = personnel.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          personnel[idx] = { ...personnel[idx], name, position, contact };
+        }
+        showToast('Personnel updated');
+      } else {
+        personnel.push({
+          id: uid('per'),
+          name,
+          position,
+          contact,
+        });
+        showToast('Personnel added');
+      }
+
+      saveData();
+      resetPersonForm();
+      renderRosterList();
+      renderProjectPersonnelList();
+      render();
+    }
+
+    function deletePerson(id) {
+      if (!isEditMode) return;
+      personnel = personnel.filter(p => p.id !== id);
+      projects.forEach(p => {
+        if (Array.isArray(p.assignedIds)) {
+          p.assignedIds = p.assignedIds.filter(x => x !== id);
+        }
+      });
+      selectedAssignedIds = selectedAssignedIds.filter(x => x !== id);
+      saveData();
+      renderRosterList();
+      renderProjectPersonnelList();
+      render();
+      showToast('Personnel deleted');
+    }
+
+    function renderRosterList() {
+      document.getElementById('rosterModalCount').textContent = personnel.length;
+      const container = document.getElementById('rosterListContainer');
+
+      if (personnel.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No personnel saved yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = personnel.map(person => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2 bg-white hover:bg-slate-50/70">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(person.name)}</div>
+            <div class="text-xs text-slate-500 truncate">
+              <span class="font-medium text-blue-600">${escapeHtml(person.position)}</span>
+              ${person.contact ? ` · ${escapeHtml(person.contact)}` : ''}
+            </div>
+          </div>
+          ${isEditMode ? `
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editPerson('${escapeHtml(person.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Edit</button>
+              <button type="button" onclick="deletePerson('${escapeHtml(person.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Delete</button>
+            </div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // ---------------------------------------------------------
+    // Export / Import JSON
+    // ---------------------------------------------------------
+    function exportData() {
+      const payload = {
+        app: 'IOT Project Implem Calendar',
+        exportedAt: new Date().toISOString(),
+        personnel,
+        projects,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `iot-project-implem-calendar-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.personnel) && Array.isArray(parsed.projects)) {
+            personnel = parsed.personnel;
+            projects = parsed.projects;
+            saveData();
+            render();
+            showToast('Imported JSON backup');
+          } else {
+            showToast('Invalid JSON format');
+          }
+        } catch (err) {
+          showToast('Could not read JSON file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Initialize Application
+    loadData();
+    render();
+  </script>
+</body>
+</html>
